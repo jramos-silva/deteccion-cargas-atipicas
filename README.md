@@ -74,3 +74,7 @@ cargas_atipicas/evaluacion.py   corte temporal y métricas
 ejecutar.py                     corre todo y guarda tabla y gráfico
 tests/                          pruebas
 ```
+
+## Licencia
+
+MIT, ver [LICENSE](LICENSE).
