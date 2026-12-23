@@ -59,10 +59,14 @@ def generar(n_tractos=60, dias=365, semilla=42, tasa_anomalia=0.02, inicio="2025
             if rng.random() < 0.08:  # sin lectura de telemetria (tracto apagado, sin senal)
                 litros_medidos = np.nan
 
+            # En una duplicada la anomalia es la segunda fila; la original es una carga normal.
+            es_original_de_duplicada = es_anomalia and tipo == "carga_duplicada"
             filas.append((t + 1, ts, cap, nivel_antes * 100, litros_facturados,
-                          litros_medidos, distancia, es_anomalia, tipo))
+                          litros_medidos, distancia,
+                          es_anomalia and not es_original_de_duplicada,
+                          "" if es_original_de_duplicada else tipo))
 
-            if es_anomalia and tipo == "carga_duplicada":
+            if es_original_de_duplicada:
                 ts_dup = ts + pd.Timedelta(minutes=float(rng.uniform(5, 25)))
                 filas.append((t + 1, ts_dup, cap, nivel_antes * 100,
                               litros_facturados * rng.uniform(0.3, 0.9),

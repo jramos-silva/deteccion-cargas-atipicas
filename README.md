@@ -10,13 +10,13 @@ Una carga de combustible se puede revisar contra la telemetría del camión: cu�
 
 ## Datos sintéticos
 
-60 camiones durante un año (~19.500 cargas), con un 2,5 % de cargas anómalas inyectadas de tres tipos:
+60 camiones durante un año (~19.500 cargas), con un 2 % de cargas anómalas inyectadas de tres tipos:
 
 | Tipo | Qué simula |
 |---|---|
 | `facturado_de_mas` | Se factura entre 10 % y 40 % más de lo que entró al estanque |
 | `lejos_de_estacion` | La carga queda registrada a más de 3 km de una estación |
-| `carga_duplicada` | Segunda carga a los 5-25 minutos de la primera |
+| `carga_duplicada` | Segunda carga a los 5-25 minutos de la primera (solo la copia es la anomalía) |
 
 Para que no sea trivial, los datos normales traen ruido que imita fallas reales: el sensor mide entre 8 % y 25 % más que lo facturado, un 3 % de las lecturas del sensor es absurda, un 2 % de las posiciones GPS está corrida y un 8 % de las cargas no tiene lectura de telemetría. Una carga sin lectura **no se puede verificar, pero no es fraude**.
 
@@ -29,24 +29,24 @@ Para que no sea trivial, los datos normales traen ruido que imita fallas reales:
 
 ## Resultados
 
-Semilla 42, `python ejecutar.py` (detalle en `resultados/metricas.md`):
+Semilla 42, `python ejecutar.py` (detalle en `resultados/metricas.md`). Periodo de prueba: 6.563 cargas, 130 anómalas (2,0 %).
 
 | Detector | Alertas | Precisión | Recall | AP |
 |---|---|---|---|---|
-| Reglas fijas (línea base) | 367 | 0,36 | 0,81 | - |
-| Z-score robusto (2 % de cargas) | 131 | 0,39 | 0,31 | 0,32 |
-| Z-score robusto (mismas alertas que las reglas) | 367 | 0,16 | 0,36 | 0,32 |
-| Isolation Forest (2 % de cargas) | 131 | 0,75 | 0,60 | 0,66 |
-| Isolation Forest (mismas alertas que las reglas) | 367 | 0,30 | 0,69 | 0,66 |
+| Reglas fijas (línea base) | 367 | 0,35 | 1,00 | - |
+| Z-score robusto (2 % de cargas) | 131 | 0,38 | 0,38 | 0,38 |
+| Z-score robusto (mismas alertas que las reglas) | 367 | 0,15 | 0,43 | 0,38 |
+| Isolation Forest (2 % de cargas) | 131 | 0,75 | 0,75 | 0,80 |
+| Isolation Forest (mismas alertas que las reglas) | 367 | 0,30 | 0,85 | 0,80 |
 
 ![Curva precisión-recall](resultados/precision_recall.png)
 
 ## Qué se concluye (y qué no)
 
-- **Con pocas alertas, el modelo ordena mejor.** Si solo se pueden revisar 131 cargas, Isolation Forest acierta el 75 % contra el 39 % del z-score. Sirve para priorizar cuando la revisión es el cuello de botella.
-- **Con las mismas alertas que las reglas, las reglas ganan.** Detectan el 81 % de las anomalías contra el 69 % del modelo. Esto era esperable: las anomalías inyectadas son justo las que las reglas buscan. En datos reales, donde aparecen fraudes que nadie previó, el resultado puede cambiar. Aquí no se puede afirmar.
+- **Con pocas alertas, el modelo ordena mucho mejor.** Si solo se pueden revisar 131 cargas, Isolation Forest acierta el 75 % y encuentra el 75 % de las anomalías; el z-score, el 38 %. Sirve para priorizar cuando la revisión es el cuello de botella.
+- **Con las mismas alertas que las reglas, las reglas ganan.** Encuentran el 100 % de las anomalías (el modelo, el 85 %), pero con 235 falsas alarmas: 149 por posiciones GPS corridas y 87 por fallas del sensor. Que lleguen al 100 % era esperable: las anomalías inyectadas son justo las que las reglas buscan. En datos reales, donde aparecen fraudes que nadie previó, el resultado puede cambiar. Aquí no se puede afirmar.
 - **El z-score por camión no sirve solo**: no ve las cargas lejos de la estación (recall 0,00 en ese tipo) porque mira únicamente los litros.
-- **Las cargas duplicadas son lo más difícil** para los tres (recall cercano a 0,5).
+- **Lo más difícil para el modelo es la carga facturada de más** (recall 0,70), porque se parece al ruido normal del sensor.
 - Con datos sintéticos, la ventaja de un método sobre otro dice más del generador que del problema real. Lo que sí queda demostrado es el procedimiento: corte temporal, comparación al mismo presupuesto de revisión y métricas por tipo de anomalía.
 
 ## Límites y siguientes pasos
