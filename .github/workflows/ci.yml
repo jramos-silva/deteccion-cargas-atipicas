@@ -14,7 +14,24 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements.txt
-      - run: pip install -r requirements.txt pytest ruff
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: pytest -q
+
+  imagen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t cargas-atipicas .
+      - run: docker run -d --name api -p 8000:8000 cargas-atipicas
+      - name: Esperar la API y probarla
+        run: |
+          for i in $(seq 1 30); do curl -sf localhost:8000/salud && break; sleep 2; done
+          curl -sf localhost:8000/salud
+          curl -sf -X POST localhost:8000/evaluar -H 'Content-Type: application/json' \
+            -d '{"tracto":7,"fecha":"2025-10-05T14:00:00","capacidad_l":500,"nivel_antes_pct":30,"litros_facturados":600,"litros_medidos":375,"distancia_estacion_km":25}' \
+            | tee respuesta.json
+          grep -q '"atipica":true' respuesta.json
+      - if: failure()
+        run: docker logs api

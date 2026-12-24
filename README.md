@@ -64,8 +64,29 @@ Probado con Python 3.12.
 ```bash
 pip install -r requirements.txt
 python ejecutar.py                       # genera datos, compara y escribe resultados/
-python -m unittest discover -s tests -t .  # pruebas
+pip install -r requirements-dev.txt     # para las pruebas
+python -m pytest                         # pruebas
 ```
+
+## API
+
+El Isolation Forest también corre como servicio. Al arrancar entrena con los datos sintéticos de enero a agosto y deja el umbral en el percentil 98 del entrenamiento (revisar el 2 % de las cargas).
+
+```bash
+docker build -t cargas-atipicas .
+docker run -p 8000:8000 cargas-atipicas
+# o, sin Docker: uvicorn cargas_atipicas.api:app
+```
+
+```bash
+curl -X POST localhost:8000/evaluar -H "Content-Type: application/json" -d '{
+  "tracto": 7, "fecha": "2025-10-05T14:00:00", "capacidad_l": 500,
+  "nivel_antes_pct": 30, "litros_facturados": 600, "litros_medidos": 375,
+  "distancia_estacion_km": 25}'
+# {"atipica":true,"puntaje":0.80,"umbral":0.58,"alerta_reglas":true}
+```
+
+`litros_medidos` puede omitirse si no hubo lectura de telemetría, y `minutos_desde_carga_previa` (por defecto 2.880, dos días) sirve para detectar duplicadas. La documentación interactiva queda en `localhost:8000/docs`. Un tracto que no estaba en el entrenamiento se acepta, pero sin referencia propia: su z-score de litros queda en 0.
 
 ## Estructura
 
@@ -73,7 +94,9 @@ python -m unittest discover -s tests -t .  # pruebas
 cargas_atipicas/datos.py        generador de datos sintéticos
 cargas_atipicas/deteccion.py    características, reglas, z-score e Isolation Forest
 cargas_atipicas/evaluacion.py   corte temporal y métricas
+cargas_atipicas/api.py          API (FastAPI) que puntúa una carga
 ejecutar.py                     corre todo y guarda tabla y gráfico
+Dockerfile                      imagen de la API
 tests/                          pruebas
 ```
 
