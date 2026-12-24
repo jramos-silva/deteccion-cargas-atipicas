@@ -35,6 +35,7 @@ class Resultado(BaseModel):
     puntaje: float
     umbral: float
     alerta_reglas: bool
+    revisar: bool = Field(description="Modelo y reglas coinciden: la decision con mejor precision (ver combinar.py).")
 
 
 def entrenar():
@@ -75,5 +76,7 @@ def evaluar(carga: Carga, request: Request):
     X, _ = caracteristicas(_tabla(carga), referencia=estado.referencia)
     X = X.iloc[[-1]]
     puntaje = float(puntaje_iforest(estado.modelo, X).iloc[0])
-    return Resultado(atipica=puntaje >= estado.umbral, puntaje=puntaje, umbral=estado.umbral,
-                     alerta_reglas=bool(reglas(X).iloc[0]))
+    atipica = puntaje >= estado.umbral
+    alerta_reglas = bool(reglas(X).iloc[0])
+    return Resultado(atipica=atipica, puntaje=puntaje, umbral=estado.umbral,
+                     alerta_reglas=alerta_reglas, revisar=atipica and alerta_reglas)

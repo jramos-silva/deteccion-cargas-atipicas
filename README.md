@@ -43,6 +43,19 @@ Semilla 42, `python ejecutar.py` (detalle en `resultados/metricas.md`). Periodo 
 
 ![Curva precisión-recall](resultados/precision_recall.png)
 
+### Combinar reglas y modelo
+
+Las reglas encuentran todo pero con muchas falsas alarmas; el modelo es más preciso pero deja pasar algunas. `python combinar.py` prueba cómo se combinan, promediando 8 semillas de datos (detalle en `resultados/combinacion.md`). El modelo marca lo que supera el percentil 98 de sus puntajes de entrenamiento.
+
+| Decisión | Alertas | Precisión | Recall |
+|---|---|---|---|
+| Reglas | 331 | 0,40 | 1,00 |
+| Modelo | 148 | 0,69 | 0,77 |
+| **Modelo y reglas a la vez** | **128** | **0,80** | **0,77** |
+| Modelo o reglas | 350 | 0,38 | 1,00 |
+
+Pedir que coincidan sube la precisión de 0,69 a 0,80 sin perder recall, con 20 alertas menos. Usar "o" no aporta nada: queda igual que las reglas solas. Es el campo `revisar` de la API. Sigue siendo con datos sintéticos, y que las reglas lleguen a 1,00 de recall es esperable porque buscan justo lo que se inyectó.
+
 ## Qué se concluye (y qué no)
 
 - **Con pocas alertas, el modelo ordena mucho mejor.** Si solo se pueden revisar 131 cargas, Isolation Forest acierta el 75 % y encuentra el 75 % de las anomalías; el z-score, el 38 %. Sirve para priorizar cuando la revisión es el cuello de botella.
@@ -64,6 +77,7 @@ Probado con Python 3.12.
 ```bash
 pip install -r requirements.txt
 python ejecutar.py                       # genera datos, compara y escribe resultados/
+python combinar.py                       # reglas y modelo juntos, promedio de 8 semillas
 pip install -r requirements-dev.txt     # para las pruebas
 python -m pytest                         # pruebas
 ```
@@ -83,10 +97,10 @@ curl -X POST localhost:8000/evaluar -H "Content-Type: application/json" -d '{
   "tracto": 7, "fecha": "2025-10-05T14:00:00", "capacidad_l": 500,
   "nivel_antes_pct": 30, "litros_facturados": 600, "litros_medidos": 375,
   "distancia_estacion_km": 25}'
-# {"atipica":true,"puntaje":0.80,"umbral":0.58,"alerta_reglas":true}
+# {"atipica":true,"puntaje":0.80,"umbral":0.58,"alerta_reglas":true,"revisar":true}
 ```
 
-`litros_medidos` puede omitirse si no hubo lectura de telemetría, y `minutos_desde_carga_previa` (por defecto 2.880, dos días) sirve para detectar duplicadas. La documentación interactiva queda en `localhost:8000/docs`. Un tracto que no estaba en el entrenamiento se acepta, pero sin referencia propia: su z-score de litros queda en 0.
+`atipica` es el modelo, `alerta_reglas` son las reglas fijas y `revisar` es que ambos coincidan (la decisión con mejor precisión, ver arriba). `litros_medidos` puede omitirse si no hubo lectura de telemetría, y `minutos_desde_carga_previa` (por defecto 2.880, dos días) sirve para detectar duplicadas. La documentación interactiva queda en `localhost:8000/docs`. Un tracto que no estaba en el entrenamiento se acepta, pero sin referencia propia: su z-score de litros queda en 0.
 
 ## Estructura
 
@@ -96,6 +110,7 @@ cargas_atipicas/deteccion.py    características, reglas, z-score e Isolation Fo
 cargas_atipicas/evaluacion.py   corte temporal y métricas
 cargas_atipicas/api.py          API (FastAPI) que puntúa una carga
 ejecutar.py                     corre todo y guarda tabla y gráfico
+combinar.py                     reglas y modelo juntos, promedio de varias semillas
 Dockerfile                      imagen de la API
 tests/                          pruebas
 ```

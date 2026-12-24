@@ -30,12 +30,27 @@ class TestApi(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertFalse(r.json()["atipica"])
         self.assertFalse(r.json()["alerta_reglas"])
+        self.assertFalse(r.json()["revisar"])
 
     def test_facturada_de_mas_y_lejos_es_atipica(self):
         r = self.evaluar(litros_facturados=600, distancia_estacion_km=25).json()
         self.assertTrue(r["atipica"])
         self.assertTrue(r["alerta_reglas"])
+        self.assertTrue(r["revisar"])
         self.assertGreater(r["puntaje"], r["umbral"])
+
+    def test_duplicada_con_menos_litros_y_sin_lectura(self):
+        r = self.evaluar(litros_facturados=200, litros_medidos=None,
+                         minutos_desde_carga_previa=15).json()
+        self.assertTrue(r["revisar"])
+
+    def test_solo_las_reglas_no_bastan_para_revisar(self):
+        # Mismos litros y lectura normales, pero llega 10 min despues de la anterior:
+        # lo marcan las reglas y el modelo no. Con una sola senal, no se manda a revisar.
+        r = self.evaluar(minutos_desde_carga_previa=10).json()
+        self.assertTrue(r["alerta_reglas"])
+        self.assertFalse(r["atipica"])
+        self.assertFalse(r["revisar"])
 
     def test_sin_lectura_de_telemetria_se_acepta(self):
         cuerpo = {k: v for k, v in NORMAL.items() if k != "litros_medidos"}
