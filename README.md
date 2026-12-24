@@ -1,5 +1,7 @@
 # Detección de cargas de combustible atípicas
 
+[![CI](https://github.com/jramos-silva/deteccion-cargas-atipicas/actions/workflows/ci.yml/badge.svg)](https://github.com/jramos-silva/deteccion-cargas-atipicas/actions/workflows/ci.yml)
+
 Comparación de tres formas de marcar cargas de combustible sospechosas en una flota de camiones: reglas fijas, un puntaje estadístico por camión y un modelo de machine learning (Isolation Forest de scikit-learn). Proyecto de práctica de ciencia de datos.
 
 **Todos los datos son sintéticos.** Se generan con `cargas_atipicas/datos.py` a partir de supuestos de modelado (capacidades de estanque, rendimientos, ruido del sensor). No hay ninguna fuente real detrás.
