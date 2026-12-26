@@ -37,10 +37,10 @@ def main():
 
     fig, ax = plt.subplots(figsize=(6, 4))
     for nombre, (p, r) in curvas.items():
-        ax.plot(r, p, label=nombre)
+        ax.plot(r, p, label=nombre.replace("Z-score robusto", "Robust z-score").replace("Reglas fijas", "Fixed rules"))
     ax.set_xlabel("Recall")
     ax.set_ylabel("Precision")
-    ax.set_title("Curva precision-recall (periodo de prueba)")
+    ax.set_title("Precision-recall curve (test period)")
     ax.legend()
     fig.tight_layout()
     fig.savefig(os.path.join(SALIDA, "precision_recall.png"), dpi=130)
